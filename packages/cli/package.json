@@ -1,5 +1,5 @@
 {
-  "name": "@archlens/cli",
+  "name": "@getarchlens/cli",
   "version": "0.1.0",
   "description": "ArchLens CLI — workspace scanning, dependency graph engine and architecture analytics",
   "license": "MIT",
@@ -7,7 +7,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "archlens": "./dist/packages/cli/main.js"
+    "archlens": "./dist/main.js"
   },
   "files": [
     "dist"

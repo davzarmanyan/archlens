@@ -17,6 +17,14 @@ async function main() {
   await build({
     ...common,
     entryPoints: ['packages/cli/src/index.ts'],
+    outfile: 'packages/cli/dist/main.js',
+    external: RUNTIME_EXTERNAL,
+  });
+
+  // Also write to root dist/ for the GitHub Action runtime
+  await build({
+    ...common,
+    entryPoints: ['packages/cli/src/index.ts'],
     outfile: 'dist/packages/cli/main.js',
     external: RUNTIME_EXTERNAL,
   });
@@ -30,7 +38,7 @@ async function main() {
   });
 
   process.stdout.write(
-    'Bundled: dist/packages/cli/main.js and dist/ci/github-commenter.js\n',
+    'Bundled: packages/cli/dist/main.js, dist/packages/cli/main.js and dist/ci/github-commenter.js\n',
   );
 }
 
