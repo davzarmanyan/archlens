@@ -25,5 +25,5 @@ export const env = {
   STRIPE_ENTERPRISE_PRICE_ID: require('STRIPE_ENTERPRISE_PRICE_ID'),
 
   // App
-  FRONTEND_URL: optional('FRONTEND_URL', 'https://getarchlens.io'),
+  FRONTEND_URL: optional('FRONTEND_URL', 'https://getarchlens.vercel.app'),
 } as const;

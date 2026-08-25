@@ -1,7 +1,7 @@
 import * as https from 'node:https';
 
-export const CHECKOUT_URL = 'https://getarchlens.io/checkout';
-const VERIFY_ENDPOINT = 'https://api.getarchlens.io/api/verify-license';
+export const CHECKOUT_URL = 'https://getarchlens.vercel.app/checkout';
+const VERIFY_ENDPOINT = 'https://getarchlens-api.up.railway.app/api/verify-license';
 const REQUEST_TIMEOUT_MS = 5_000;
 
 // al_live_<32 lowercase hex> or al_test_<32 lowercase hex>
