@@ -1,6 +1,6 @@
 # ◈ ArchLens
 
-[![Build](https://img.shields.io/github/actions/workflow/status/your-org/archlens/ci.yml?branch=main&label=build&style=flat-square)](https://github.com/your-org/archlens/actions)
+[![Build](https://img.shields.io/github/actions/workflow/status/davzarmanyan/archlens/ci.yml?branch=main&label=build&style=flat-square)](https://github.com/davzarmanyan/archlens/actions)
 [![npm version](https://img.shields.io/npm/v/@archlens/cli?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@archlens/cli)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Node >=20](https://img.shields.io/badge/node-%3E%3D20-brightgreen?style=flat-square)](https://nodejs.org)
@@ -77,7 +77,7 @@ Heuristic and LLM-powered suggestions to break cycles: extract shared interfaces
 Drop-in GitHub Action that posts a dependency report as a PR comment and fails the build when cycle count exceeds a configurable threshold.
 
 ```yaml
-- uses: your-org/archlens@main
+- uses: davzarmanyan/archlens@main
   with:
     cwd: '.'
     max-cycles: '0'
