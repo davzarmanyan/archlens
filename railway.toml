@@ -1,0 +1,16 @@
+[build]
+builder = "dockerfile"
+dockerfilePath = "packages/api/Dockerfile"
+
+[deploy]
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 3
+healthcheckPath = "/healthz"
+healthcheckTimeout = 10
+
+[[services]]
+name = "archlens-api"
+
+[services.networking]
+[[services.networking.tcpProxies]]
+applicationPort = 3001

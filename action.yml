@@ -1,0 +1,71 @@
+name: 'ArchLens Architecture Check'
+description: 'Scan a monorepo for circular dependencies and architectural violations, comment on the PR, and gate the build.'
+author: 'ArchLens'
+branding:
+  icon: 'git-merge'
+  color: 'blue'
+
+inputs:
+  working-directory:
+    description: 'Workspace root to analyze.'
+    required: false
+    default: '.'
+  report-path:
+    description: 'Path to write the JSON report to.'
+    required: false
+    default: 'archlens-report.json'
+  max-cycles:
+    description: 'Maximum tolerated circular dependencies before the check fails.'
+    required: false
+    default: '0'
+  ai:
+    description: 'Append AI/heuristic refactor suggestions to the report and PR comment.'
+    required: false
+    default: 'true'
+  comment:
+    description: 'Post/update a summary comment on the active pull request.'
+    required: false
+    default: 'true'
+  github-token:
+    description: 'Token used to post the PR comment.'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  cycle-count:
+    description: 'Number of circular dependencies detected.'
+    value: ${{ steps.commenter.outputs.cycle-count }}
+  report-path:
+    description: 'Absolute path of the generated JSON report.'
+    value: ${{ steps.commenter.outputs.report-path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Ensure ArchLens is built
+      shell: bash
+      run: |
+        if [ ! -f "$GITHUB_ACTION_PATH/dist/packages/cli/main.js" ] || [ ! -f "$GITHUB_ACTION_PATH/dist/ci/github-commenter.js" ]; then
+          npm --prefix "$GITHUB_ACTION_PATH" ci
+          npm --prefix "$GITHUB_ACTION_PATH" run build:bundle
+        fi
+
+    - name: Run ArchLens analysis
+      shell: bash
+      run: |
+        AI_FLAG=""
+        if [ "${{ inputs.ai }}" = "true" ]; then AI_FLAG="--ai"; fi
+        node "$GITHUB_ACTION_PATH/dist/packages/cli/main.js" analyze \
+          --cwd "${{ inputs.working-directory }}" \
+          --json "${{ inputs.report-path }}" \
+          $AI_FLAG
+
+    - name: Comment on PR and gate the build
+      id: commenter
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        ARCHLENS_REPORT: ${{ inputs.report-path }}
+        ARCHLENS_MAX_CYCLES: ${{ inputs.max-cycles }}
+        ARCHLENS_COMMENT: ${{ inputs.comment }}
+      run: node "$GITHUB_ACTION_PATH/dist/ci/github-commenter.js"

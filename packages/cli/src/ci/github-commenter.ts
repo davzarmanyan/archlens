@@ -1,0 +1,154 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as core from '@actions/core';
+import * as github from '@actions/github';
+import type { AnalysisReport, CircularDependency, RefactorSuggestion } from '../types';
+
+/** Hidden marker used to find and update ArchLens's own PR comment in place. */
+const COMMENT_MARKER = '<!-- archlens-architecture-report -->';
+
+interface CiReport extends AnalysisReport {
+  readonly aiProvider?: string;
+  readonly aiSuggestions?: readonly RefactorSuggestion[];
+}
+
+/**
+ * GitHub PR bot: reads an ArchLens JSON report and posts (or updates) a Markdown
+ * architecture summary comment on the active pull request. Fails the check when
+ * circular dependencies exceed the configured threshold. Runs safely in any
+ * headless environment — absence of a PR context or token is a no-op, not a hang.
+ */
+async function run(): Promise<void> {
+  const reportPath =
+    core.getInput('report') || process.env.ARCHLENS_REPORT || 'report.json';
+  const maxCycles = toInt(
+    core.getInput('max-cycles') || process.env.ARCHLENS_MAX_CYCLES || '0',
+  );
+  const token = core.getInput('github-token') || process.env.GITHUB_TOKEN || '';
+  const shouldComment =
+    (core.getInput('comment') || process.env.ARCHLENS_COMMENT || 'true') !== 'false';
+
+  const resolved = path.resolve(reportPath);
+  if (!fs.existsSync(resolved)) {
+    core.setFailed(`ArchLens report not found at ${resolved}`);
+    return;
+  }
+
+  const report = JSON.parse(fs.readFileSync(resolved, 'utf8')) as CiReport;
+  const cycleCount = report.metrics.circularDependencyCount;
+  const markdown = buildMarkdown(report, maxCycles);
+
+  await writeJobSummary(markdown);
+
+  const pr = github.context.payload.pull_request;
+  if (shouldComment && token && pr) {
+    try {
+      await upsertComment(token, pr.number, `${COMMENT_MARKER}\n${markdown}`);
+      core.info(`Posted ArchLens summary to PR #${pr.number}.`);
+    } catch (error) {
+      core.warning(`Could not post PR comment: ${(error as Error).message}`);
+    }
+  } else {
+    core.info('No pull-request context or token available; skipping PR comment.');
+  }
+
+  core.setOutput('cycle-count', String(cycleCount));
+  core.setOutput('report-path', resolved);
+
+  if (cycleCount > maxCycles) {
+    core.setFailed(
+      `ArchLens: ${cycleCount} circular dependency(ies) exceed the allowed threshold of ${maxCycles}.`,
+    );
+  } else {
+    core.info(`ArchLens: ${cycleCount} circular dependency(ies) within threshold ${maxCycles}.`);
+  }
+}
+
+async function upsertComment(
+  token: string,
+  prNumber: number,
+  body: string,
+): Promise<void> {
+  const octokit = github.getOctokit(token);
+  const { owner, repo } = github.context.repo;
+
+  const existing = await octokit.paginate(octokit.rest.issues.listComments, {
+    owner,
+    repo,
+    issue_number: prNumber,
+    per_page: 100,
+  });
+  const previous = existing.find((comment: { id: number; body?: string }) =>
+    (comment.body ?? '').includes(COMMENT_MARKER),
+  );
+
+  if (previous) {
+    await octokit.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+  } else {
+    await octokit.rest.issues.createComment({ owner, repo, issue_number: prNumber, body });
+  }
+}
+
+async function writeJobSummary(markdown: string): Promise<void> {
+  try {
+    await core.summary.addRaw(markdown).write();
+  } catch {
+    // Job summary is unavailable outside GitHub Actions; ignore.
+  }
+}
+
+function buildMarkdown(report: CiReport, maxCycles: number): string {
+  const m = report.metrics;
+  const passed = m.circularDependencyCount <= maxCycles;
+  const status = passed ? '✅ **PASSED**' : '❌ **FAILED**';
+
+  const lines: string[] = [];
+  lines.push('## ◈ ArchLens Architecture Report');
+  lines.push('');
+  lines.push(`${status} — ${m.circularDependencyCount} circular dependency(ies), threshold ${maxCycles}.`);
+  lines.push('');
+  lines.push('| Metric | Value |');
+  lines.push('| --- | --- |');
+  lines.push(`| Workspace | \`${report.workspaceKind}\` |`);
+  lines.push(`| Projects | ${m.projectCount} |`);
+  lines.push(`| Dependencies | ${m.edgeCount} |`);
+  lines.push(`| Circular dependencies | ${m.circularDependencyCount} |`);
+  lines.push(`| Max dependency depth | ${m.maxDependencyDepth} |`);
+  lines.push(`| Avg fan-out | ${m.averageFanOut} |`);
+  lines.push('');
+
+  if (report.circularDependencies.length > 0) {
+    lines.push('### Circular dependencies');
+    lines.push('');
+    for (const cycle of report.circularDependencies) {
+      lines.push(`- **${cycle.severity.toUpperCase()}** — \`${formatCycle(cycle)}\``);
+    }
+    lines.push('');
+  }
+
+  const suggestions = report.aiSuggestions ?? [];
+  if (suggestions.length > 0) {
+    lines.push(`### Suggested fixes (${report.aiProvider ?? 'heuristic'})`);
+    lines.push('');
+    for (const suggestion of suggestions) {
+      lines.push(`- **Cycle #${suggestion.componentId}:** ${suggestion.breakingPoint}`);
+    }
+    lines.push('');
+  }
+
+  lines.push('<sub>Generated by ArchLens — run `npx archlens fix` for full refactor proposals.</sub>');
+  return lines.join('\n');
+}
+
+function formatCycle(cycle: CircularDependency): string {
+  return `${cycle.cycle.join(' → ')} → ${cycle.cycle[0] ?? ''}`;
+}
+
+function toInt(value: string): number {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+run().catch((error: unknown) => {
+  core.setFailed(error instanceof Error ? error.message : String(error));
+});

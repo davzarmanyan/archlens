@@ -1,0 +1,39 @@
+name: ArchLens Architecture Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  architecture:
+    name: Dependency graph & cycle gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build single-file bundle
+        run: npm run build:bundle
+
+      - name: ArchLens architecture check
+        uses: ./
+        with:
+          working-directory: tmp-fixture
+          max-cycles: '0'
+          ai: 'true'
+          github-token: ${{ secrets.GITHUB_TOKEN }}

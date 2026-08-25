@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@fx/a": ["packages/a/src/index.ts"],
+      "@fx/b": ["packages/b/src/index.ts"],
+      "@fx/c": ["packages/c/src/index.ts"]
+    }
+  }
+}

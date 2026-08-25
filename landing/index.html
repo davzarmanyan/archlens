@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArchLens — Enterprise Monorepo Architecture Analytics</title>
+  <meta name="description" content="Detect circular dependencies, visualize your dependency graph, and get AI-powered refactor suggestions for any monorepo or micro-frontend workspace." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { DEFAULT: '#6366f1', dark: '#4f46e5', light: '#818cf8' },
+            surface: { DEFAULT: '#0f172a', card: '#1e293b', border: '#334155' },
+          },
+          fontFamily: { mono: ['JetBrains Mono', 'Fira Code', 'monospace'] },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .gradient-text { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .glow { box-shadow: 0 0 40px rgba(99,102,241,0.25); }
+    .glow-sm { box-shadow: 0 0 20px rgba(99,102,241,0.15); }
+    .terminal-line::before { content: '$ '; color: #6366f1; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    .cursor { animation: blink 1s infinite; }
+    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 0 30px rgba(99,102,241,0.2); }
+  </style>
+</head>
+<body class="dark bg-surface text-slate-100 antialiased">
+
+  <!-- ─── Nav ─────────────────────────────────────────────────────────── -->
+  <nav class="fixed top-0 inset-x-0 z-50 border-b border-surface-border bg-surface/80 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2 text-xl font-bold">
+        <span class="text-brand">◈</span>
+        <span>ArchLens</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm text-slate-400">
+        <a href="#features" class="hover:text-white transition-colors">Features</a>
+        <a href="#pricing"  class="hover:text-white transition-colors">Pricing</a>
+        <a href="#waitlist" class="hover:text-white transition-colors">Early Access</a>
+        <a href="https://github.com/your-org/archlens" class="hover:text-white transition-colors">GitHub</a>
+      </div>
+      <a href="https://getarchlens.io/checkout?plan=team" class="bg-brand hover:bg-brand-dark text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors">
+        Get Early Access
+      </a>
+    </div>
+  </nav>
+
+  <!-- ─── Hero ──────────────────────────────────────────────────────────── -->
+  <section class="relative pt-32 pb-24 px-6 overflow-hidden">
+    <!-- Background grid -->
+    <div class="absolute inset-0 bg-[linear-gradient(rgba(99,102,241,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(99,102,241,0.03)_1px,transparent_1px)] bg-[size:64px_64px]"></div>
+    <!-- Radial glow -->
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-brand/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="relative max-w-4xl mx-auto text-center">
+      <div class="inline-flex items-center gap-2 bg-surface-card border border-surface-border text-slate-400 text-xs font-medium px-4 py-2 rounded-full mb-8">
+        <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+        Now in Public Beta · v0.1.0
+      </div>
+
+      <h1 class="text-5xl md:text-7xl font-extrabold leading-tight mb-6">
+        Know Your<br/>
+        <span class="gradient-text">Monorepo's</span><br/>
+        Architecture
+      </h1>
+
+      <p class="text-xl text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed">
+        Detect circular dependencies, visualize cross-project imports, and get AI-powered fix suggestions — in any Nx, Turborepo, or npm workspace. Zero config.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
+        <!-- npx CTA -->
+        <button
+          onclick="navigator.clipboard.writeText('npx @archlens/cli analyze'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Try npx Command',2000)"
+          class="group flex items-center gap-3 bg-surface-card border border-surface-border hover:border-brand rounded-xl px-6 py-3 font-mono text-sm text-slate-300 hover:text-white transition-all glow-sm"
+        >
+          <span class="text-brand">$</span>
+          npx @archlens/cli analyze
+          <svg class="w-4 h-4 text-slate-500 group-hover:text-brand transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+        </button>
+
+        <a href="https://getarchlens.io/checkout?plan=team" class="bg-brand hover:bg-brand-dark text-white font-semibold px-8 py-3 rounded-xl transition-colors glow">
+          Get Early Access →
+        </a>
+      </div>
+
+      <!-- Terminal preview -->
+      <div class="max-w-3xl mx-auto bg-surface-card border border-surface-border rounded-2xl overflow-hidden glow text-left">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-surface-border bg-surface/60">
+          <span class="w-3 h-3 rounded-full bg-red-500"></span>
+          <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+          <span class="w-3 h-3 rounded-full bg-green-500"></span>
+          <span class="ml-3 text-xs text-slate-500 font-mono">archlens analyze</span>
+        </div>
+        <pre class="p-6 text-sm font-mono text-slate-300 leading-relaxed overflow-x-auto"><span class="text-slate-500"># Analyzing my-nx-workspace…</span>
+<span class="text-brand">◈</span> <span class="text-green-400">Discovered</span> 47 projects  <span class="text-slate-500">(nx-workspace)</span>
+<span class="text-brand">◈</span> <span class="text-green-400">Parsed</span>    312 source files
+<span class="text-brand">◈</span> <span class="text-green-400">Built</span>     graph: 47 nodes, 183 edges
+
+<span class="text-yellow-400">⚠  3 circular dependencies detected</span>
+
+  <span class="text-red-400">CYCLE</span> [medium] <span class="text-white">@app/shell → @lib/auth → @lib/user → @app/shell</span>
+  <span class="text-red-400">CYCLE</span> [high]   <span class="text-white">@lib/orders → @lib/products → @lib/orders</span>
+  <span class="text-red-400">CYCLE</span> [low]    <span class="text-white">@lib/ui → @lib/theme → @lib/ui</span>
+
+<span class="text-brand">→</span> Run <span class="text-cyan-400">archlens fix</span> for AI refactor suggestions<span class="cursor">▌</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CI Upgrade Banner ──────────────────────────────────────────────── -->
+  <section class="bg-amber-500/10 border-y border-amber-500/20 py-4 px-6">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
+      <div class="flex items-center gap-3">
+        <span class="text-amber-400 text-lg">&#9888;</span>
+        <span class="text-slate-300">
+          Running <code class="font-mono text-amber-300">archlens analyze --ci</code> without an API key?
+          You’re on the <strong>Free</strong> tier — CI automation requires a Team license.
+        </span>
+      </div>
+      <a
+        href="https://getarchlens.io/checkout?plan=team&utm_source=cli&utm_medium=ci-banner"
+        class="shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-900 font-semibold px-5 py-2 rounded-lg transition-colors"
+      >
+        Get Team API Key →
+      </a>
+    </div>
+  </section>
+
+  <!-- ─── Social Proof ─────────────────────────────────────────────────── -->
+  <section class="py-12 border-y border-surface-border">
+    <div class="max-w-5xl mx-auto px-6 text-center">
+      <p class="text-sm text-slate-500 mb-8 uppercase tracking-widest">Works with every major monorepo tool</p>
+      <div class="flex flex-wrap items-center justify-center gap-10 text-slate-400 font-semibold text-sm">
+        <span class="hover:text-white transition-colors">Nx</span>
+        <span class="text-slate-700">·</span>
+        <span class="hover:text-white transition-colors">Turborepo</span>
+        <span class="text-slate-700">·</span>
+        <span class="hover:text-white transition-colors">pnpm Workspaces</span>
+        <span class="text-slate-700">·</span>
+        <span class="hover:text-white transition-colors">Yarn Workspaces</span>
+        <span class="text-slate-700">·</span>
+        <span class="hover:text-white transition-colors">Lerna</span>
+        <span class="text-slate-700">·</span>
+        <span class="hover:text-white transition-colors">Rush</span>
+        <span class="text-slate-700">·</span>
+        <span class="hover:text-white transition-colors">npm Workspaces</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Features ─────────────────────────────────────────────────────── -->
+  <section id="features" class="py-28 px-6">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-20">
+        <h2 class="text-4xl md:text-5xl font-extrabold mb-4">Everything your architecture needs</h2>
+        <p class="text-xl text-slate-400 max-w-2xl mx-auto">From raw AST parsing to AI-powered refactoring, ArchLens gives your team full visibility into the dependency graph.</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        <!-- Feature 1 -->
+        <div class="bg-surface-card border border-surface-border rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 bg-brand/10 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">Visual Dependency Graph</h3>
+          <p class="text-slate-400 text-sm leading-relaxed">Interactive Cytoscape.js graph with Dagre layout. Filter cycles, zoom into any sub-graph, and see instability metrics per node.</p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="bg-surface-card border border-surface-border rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 bg-red-500/10 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">Tarjan Cycle Detection</h3>
+          <p class="text-slate-400 text-sm leading-relaxed">O(V+E) Strongly Connected Component algorithm finds every circular dependency — including transitive chains hidden deep in your graph.</p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="bg-surface-card border border-surface-border rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">AI Code-Fix Engine</h3>
+          <p class="text-slate-400 text-sm leading-relaxed">Heuristic and LLM-powered suggestions: extract shared interfaces, invert dependencies, or split projects — with file-level guidance.</p>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="bg-surface-card border border-surface-border rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 bg-green-500/10 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">GitHub Actions CI Bot</h3>
+          <p class="text-slate-400 text-sm leading-relaxed">Automated PR comments with the full dependency diff. Configurable cycle threshold — fail the build before bad code merges.</p>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="bg-surface-card border border-surface-border rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 bg-cyan-500/10 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">Deep AST Parsing</h3>
+          <p class="text-slate-400 text-sm leading-relaxed">ts-morph powered static analysis. Resolves static imports, dynamic <code class="text-cyan-300">import()</code>, re-exports, and barrel files across every project.</p>
+        </div>
+
+        <!-- Feature 6 -->
+        <div class="bg-surface-card border border-surface-border rounded-2xl p-6 card-hover">
+          <div class="w-12 h-12 bg-yellow-500/10 rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-6 h-6 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <h3 class="text-lg font-bold mb-2">Zero Config. Instant Results.</h3>
+          <p class="text-slate-400 text-sm leading-relaxed">Auto-detects Nx, Turborepo, pnpm, Yarn, Lerna, Rush, and npm workspaces. Run <code class="text-yellow-300">npx @archlens/cli analyze</code> from any repo root.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Pricing ───────────────────────────────────────────────────────── -->
+  <section id="pricing" class="py-28 px-6 bg-surface/50">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-20">
+        <h2 class="text-4xl md:text-5xl font-extrabold mb-4">Simple, transparent pricing</h2>
+        <p class="text-xl text-slate-400">Start free. Scale with your team.</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-8 items-stretch">
+
+        <!-- Free -->
+        <div class="bg-surface-card border border-surface-border rounded-2xl p-8 flex flex-col card-hover">
+          <div class="mb-6">
+            <p class="text-sm text-slate-400 font-medium mb-2 uppercase tracking-widest">Open Source</p>
+            <div class="flex items-end gap-2 mb-4">
+              <span class="text-5xl font-extrabold">$0</span>
+              <span class="text-slate-400 mb-2">/forever</span>
+            </div>
+            <p class="text-slate-400 text-sm">Full CLI power. No credit card required.</p>
+          </div>
+          <ul class="space-y-3 text-sm text-slate-300 mb-8 flex-1">
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Unlimited local analysis</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Full dependency graph</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Tarjan cycle detection</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Interactive HTML dashboard</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> GitHub Actions integration</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> JSON API output</li>
+            <li class="flex items-center gap-3"><span class="text-slate-600">—</span> <span class="text-slate-500">AI fix engine</span></li>
+            <li class="flex items-center gap-3"><span class="text-slate-600">—</span> <span class="text-slate-500">Team dashboard</span></li>
+          </ul>
+          <a href="https://www.npmjs.com/package/@archlens/cli" class="block text-center border border-surface-border hover:border-brand text-slate-300 hover:text-white font-semibold py-3 rounded-xl transition-colors">
+            Install CLI →
+          </a>
+        </div>
+
+        <!-- Team (highlighted) -->
+        <div class="bg-brand/5 border-2 border-brand rounded-2xl p-8 flex flex-col card-hover relative">
+          <div class="absolute -top-4 left-1/2 -translate-x-1/2">
+            <span class="bg-brand text-white text-xs font-bold px-4 py-1.5 rounded-full">MOST POPULAR</span>
+          </div>
+          <div class="mb-6">
+            <p class="text-sm text-brand font-medium mb-2 uppercase tracking-widest">Team</p>
+            <div class="flex items-end gap-2 mb-4">
+              <span class="text-5xl font-extrabold">$199</span>
+              <span class="text-slate-400 mb-2">/month</span>
+            </div>
+            <p class="text-slate-400 text-sm">Up to 25 developers. Cloud dashboard included.</p>
+          </div>
+          <ul class="space-y-3 text-sm text-slate-300 mb-8 flex-1">
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Everything in Free</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> AI code-fix engine</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Cloud-hosted dashboard</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Historical trend reports</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Slack / Teams alerts</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Priority support</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Up to 25 seats</li>
+            <li class="flex items-center gap-3"><span class="text-slate-600">—</span> <span class="text-slate-500">SSO / SAML</span></li>
+          </ul>
+          <a href="https://getarchlens.io/checkout?plan=team" onclick="event.preventDefault();startCheckout('team')" class="block text-center bg-brand hover:bg-brand-dark text-white font-semibold py-3 rounded-xl transition-colors glow">
+            Get Early Access →
+          </a>
+        </div>
+
+        <!-- Enterprise -->
+        <div class="bg-surface-card border border-surface-border rounded-2xl p-8 flex flex-col card-hover">
+          <div class="mb-6">
+            <p class="text-sm text-slate-400 font-medium mb-2 uppercase tracking-widest">Enterprise</p>
+            <div class="flex items-end gap-2 mb-4">
+              <span class="text-5xl font-extrabold">$699</span>
+              <span class="text-slate-400 mb-2">/month</span>
+            </div>
+            <p class="text-slate-400 text-sm">Unlimited seats. SLA + dedicated support.</p>
+          </div>
+          <ul class="space-y-3 text-sm text-slate-300 mb-8 flex-1">
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Everything in Team</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Unlimited seats</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> SSO / SAML</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> On-premise deployment</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Custom rule engine</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> 99.9% SLA</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Dedicated account manager</li>
+            <li class="flex items-center gap-3"><span class="text-green-400">✓</span> Custom integrations</li>
+          </ul>
+          <a href="mailto:enterprise@getarchlens.io" class="block text-center border border-surface-border hover:border-brand text-slate-300 hover:text-white font-semibold py-3 rounded-xl transition-colors">
+            Contact Sales →
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Waitlist Form ─────────────────────────────────────────────────── -->
+  <section id="waitlist" class="py-28 px-6">
+    <div class="max-w-2xl mx-auto text-center">
+      <div class="w-16 h-16 bg-brand/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
+        <svg class="w-8 h-8 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+      </div>
+      <h2 class="text-4xl font-extrabold mb-4">Get Early Access</h2>
+      <p class="text-xl text-slate-400 mb-10">Join 400+ engineers who signed up for the Team plan beta. We'll reach out with your invite link.</p>
+
+      <form
+        id="waitlist-form"
+        class="bg-surface-card border border-surface-border rounded-2xl p-8 text-left"
+        onsubmit="handleWaitlist(event)"
+      >
+        <div class="grid sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5" for="wl-name">Your name</label>
+            <input
+              id="wl-name"
+              name="name"
+              type="text"
+              required
+              placeholder="Jane Smith"
+              class="w-full bg-surface border border-surface-border rounded-lg px-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-brand transition-colors"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1.5" for="wl-company">Company</label>
+            <input
+              id="wl-company"
+              name="company"
+              type="text"
+              placeholder="Acme Corp"
+              class="w-full bg-surface border border-surface-border rounded-lg px-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-brand transition-colors"
+            />
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-slate-300 mb-1.5" for="wl-email">Work email</label>
+          <input
+            id="wl-email"
+            name="email"
+            type="email"
+            required
+            placeholder="you@company.com"
+            class="w-full bg-surface border border-surface-border rounded-lg px-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-brand transition-colors"
+          />
+        </div>
+        <div class="mb-6">
+          <label class="block text-sm font-medium text-slate-300 mb-1.5" for="wl-plan">Interested in</label>
+          <select
+            id="wl-plan"
+            name="plan"
+            class="w-full bg-surface border border-surface-border rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-brand transition-colors"
+          >
+            <option value="free">Free Open Source</option>
+            <option value="team" selected>Team ($199/mo)</option>
+            <option value="enterprise">Enterprise ($699/mo)</option>
+          </select>
+        </div>
+        <button
+          type="submit"
+          id="wl-submit"
+          class="w-full bg-brand hover:bg-brand-dark text-white font-semibold py-3 rounded-xl transition-colors glow"
+        >
+          Join Waitlist →
+        </button>
+        <p id="wl-success" class="hidden mt-4 text-center text-green-400 text-sm font-medium">
+          🎉 You're on the list! We'll be in touch soon.
+        </p>
+        <p id="wl-error" class="hidden mt-4 text-center text-red-400 text-sm">
+          Something went wrong. Please try again or email us at hello@getarchlens.io
+        </p>
+      </form>
+
+      <p class="mt-4 text-xs text-slate-600">No spam. Unsubscribe anytime. We'll only contact you about your access.</p>
+    </div>
+  </section>
+
+  <!-- ─── Footer ────────────────────────────────────────────────────────── -->
+  <footer class="border-t border-surface-border py-12 px-6">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-slate-500">
+      <div class="flex items-center gap-2 font-bold text-slate-300">
+        <span class="text-brand">◈</span> ArchLens
+      </div>
+      <div class="flex items-center gap-8">
+        <a href="https://github.com/your-org/archlens" class="hover:text-white transition-colors">GitHub</a>
+        <a href="https://www.npmjs.com/package/@archlens/cli" class="hover:text-white transition-colors">npm</a>
+        <a href="mailto:hello@getarchlens.io" class="hover:text-white transition-colors">Contact</a>
+        <a href="#" class="hover:text-white transition-colors">Privacy</a>
+      </div>
+      <p>© 2026 ArchLens. MIT License.</p>
+    </div>
+  </footer>
+
+  <script>
+    const API_BASE = 'https://api.getarchlens.io';
+
+    async function handleWaitlist(e) {
+      e.preventDefault();
+      const btn = document.getElementById('wl-submit');
+      const success = document.getElementById('wl-success');
+      const err = document.getElementById('wl-error');
+      btn.disabled = true;
+      btn.textContent = 'Submitting…';
+      err.classList.add('hidden');
+      try {
+        const res = await fetch(`${API_BASE}/api/waitlist`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('wl-email').value.trim(),
+            name: document.getElementById('wl-name').value.trim(),
+            company: document.getElementById('wl-company').value.trim(),
+            plan: document.getElementById('wl-plan').value,
+          }),
+        });
+        if (!res.ok) throw new Error('Server error');
+        btn.classList.add('hidden');
+        success.classList.remove('hidden');
+      } catch {
+        btn.disabled = false;
+        btn.textContent = 'Join Waitlist →';
+        err.classList.remove('hidden');
+      }
+    }
+
+    // Pricing CTA → Stripe checkout session
+    async function startCheckout(plan) {
+      try {
+        const res = await fetch(`${API_BASE}/api/stripe/checkout`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ plan }),
+        });
+        const { url } = await res.json();
+        if (url) window.location.href = url;
+      } catch {
+        alert('Could not start checkout. Please try again.');
+      }
+    }
+  </script>
+
+</body>
+</html>
